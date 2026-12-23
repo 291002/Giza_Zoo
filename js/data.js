@@ -17,6 +17,14 @@ const Z=[
 ['citadel','Citadel Hill',3,2,52,0,0,12,240,15],
 ['monkey','Monkey House',3,3,30,30,1,42,390,23],
 ['garden',"Children's Garden",4,4,54,53,1,48,280,17]];
+/* Zone centres on the 3D twin: metres east and south of the model origin.
+   APPROXIMATE: placed by hand to spread across the zoo, not surveyed. Edit these to move a zone. */
+window.ZONE_POS={
+ aviary:[25,-165],reptile:[140,-195],gate:[270,-165],
+ monkey:[75,-50],lion:[195,-70],elephant:[285,30],
+ giraffe:[105,60],hippo:[225,170],tea:[85,195],
+ grotto:[-75,255],bridge:[-55,410],seal:[235,350],
+ citadel:[80,355],garden:[165,495]};
 window.SAMPLE={
  asOf:'17:40',
  zones:Z.map(z=>({id:z[0],name:z[1],circuits:z[2],on:z[3],irrTarget:z[4],irrUsed:z[5],watered:!!z[6],water:z[7],kwh:z[8],kw:z[9]})),

@@ -19,6 +19,7 @@ const P={ // stroke icons
  alert:'<path d="M12 4 3 19.500h18zM12 10v4.500M12 17v.2"/>',check:'<path d="m5 12.500 4.500 4.500L19 7.500"/>',trend:'<path d="m4 16 5-5 4 3.500L20 7"/>'};
 const ic=(n,w=2)=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[n]}</svg>`;
 const F={ // filled sidebar icons
+ cube:'<path d="M12 1.800 3.200 6.600 12 11.400l8.800-4.800zM2.500 8.400v8.900l8.500 4.700v-8.900zM21.500 8.400v8.900L13 22v-8.900z"/>',
  home:'<path d="M12 2.800 3 10.500V20a1.500 1.500 0 0 0 1.500 1.500H9.500V15h5v6.500h5A1.500 1.500 0 0 0 21 20v-9.500z"/>',
  pie:'<path d="M11 3a9.500 9.500 0 1 0 9.500 10H11z"/><path d="M13.500 2.500V10.500H21.500A8 8 0 0 0 13.500 2.500z"/>',
  board:'<rect x="2.500" y="3" width="5" height="18" rx="1.500"/><rect x="9.500" y="3" width="5" height="10" rx="1.500"/><rect x="16.500" y="3" width="5" height="18" rx="1.500"/>',
@@ -102,10 +103,10 @@ function three(d){const all=upcoming(d),pick=[];['irrigation','lighting','mainte
 let sel=today;
 
 /* ---------- sidebar ---------- */
-const NAV=[['MAIN',154],['overview','Overview','home',192],['analytics','Analytics','pie',232],['zones','Zones','board',272],
-['POWER',314],['electricity','Electricity','bolt',350],['lighting','Lighting','bulb',388],
-['WATER',427],['irrigation','Irrigation','leaf',460],['water','Water Supply','tank',497],['pumps','Pumps','pump',534],
-['OPERATIONS',575],['alarms','Alarms','alert',609],['schedule','Schedule','cal',646],['settings','Settings','gear',683]];
+const NAV=[['MAIN',154],['overview','Overview','home',190],['twin','3D Twin','cube',227],['analytics','Analytics','pie',264],['zones','Zones','board',301],
+['POWER',340],['electricity','Electricity','bolt',374],['lighting','Lighting','bulb',411],
+['WATER',450],['irrigation','Irrigation','leaf',484],['water','Water Supply','tank',521],['pumps','Pumps','pump',558],
+['OPERATIONS',597],['alarms','Alarms','alert',631],['schedule','Schedule','cal',668],['settings','Settings','gear',705]];
 function side(){
  const m=M(),r=route(),cur=r==='tanks'?'water':r;
  const badge={lighting:m.failed,electricity:D.outages.length};
@@ -203,7 +204,33 @@ function utility(r){
  +box(1096,280,520,380,`<div class="hd"><h3>${esc(z?z.name+': ':'')}${lab}, 7 days</h3>${z?'<button class="mini-btn sec" data-zone="">All zones</button>':''}</div><div class="chart">${line(v,unit,Math.floor(520*K)-52,284,lab)}</div>`,'gl2')
  +box(1096,676,520,321,`<div class="hd"><h3>Faults${z?' in '+esc(z.name):''}</h3></div>${faultList(f,3)}`,'gl');
 }
+/* 3D twin: one frame, kept alive so the camera position survives tab changes and refreshes */
+function twinData(){const m=M(),bad=m.failZones,good=D.zones.filter(z=>z.on>=z.circuits),names=a=>a.map(z=>z.name).join(', ');
+ const crit=criticals().some(a=>a.sys==='water');
+ const assets={
+  'L-01':{status:'Normal',reading:`${sum(good,z=>z.on)} of ${sum(good,z=>z.circuits)} circuits on across ${one(good.length,'zone')}`},
+  'L-02':bad.length?{status:'Alarm',reading:`${m.failed} failed: ${names(bad)}`}:{status:'Normal',reading:'No failed circuits'},
+  'I-01':m.miss.length?{status:'Warning',reading:`${m.due.length-m.miss.length} of ${m.due.length} zones watered. Missed: ${names(m.miss)}`}:{status:'Normal',reading:`All ${m.due.length} zones watered`},
+  'W-01':{status:crit?'Alarm':m.pumpsOn<D.pumps.length||m.low.level<m.low.min?'Warning':'Normal',reading:`${m.low.name} at ${m.low.level}%. ${m.pumpsOn} of ${D.pumps.length} pumps on`},
+  'E-01':{status:D.outages.length?'Alarm':'Normal',reading:`${nf(m.kw)} kW demand, ${nf(m.kwh)} kWh today. ${D.outages.length?one(D.outages.length,'outage'):'No outages'}`}};
+ if(source!=='sample')for(const id of ['I-02','W-02','E-02'])assets[id]={status:'No reading',reading:'Orman Garden is not in the live feed'};
+ return {assets,kpis:{lighting:Math.round(m.lightPct)+'%',irrigation:Math.round(m.irrPct)+'%',water:m.low.level+'%',electricity:nf(m.kwh)+' kWh'}}}
+let twinZone=null;
+const twinZones=()=>D.zones.map(z=>({id:z.id,name:z.name,pos:z.pos||ZONE_POS[z.id],alert:alarms().some(a=>a.zone===z.id)})).filter(z=>z.pos);
+addEventListener('message',e=>{const f=$('#twin iframe');if(!f||e.source!==f.contentWindow||e.data?.type!=='gizazoo-zone')return;
+ twinZone=D.zones.some(z=>z.id===e.data.id)?e.data.id:null;if(route()==='twin'){render();$('#main').classList.remove('swap');void $('#main').offsetWidth;$('#main').classList.add('swap')}});
+const twinSend=()=>{const f=$('#twin iframe');if(f&&f.dataset.ready)f.contentWindow.postMessage({type:'gizazoo',theme:document.documentElement.dataset.theme,telemetry:twinData(),zones:twinZones(),zone:twinZone},'*')};
+function twinFrame(on){const h=$('#twin');h.hidden=!on;if(!on)return;
+ if(!h.firstChild){const f=document.createElement('iframe');f.title='Interactive 3D model of Giza Zoo and Orman Garden';f.allowTransparency=true;f.src='assets/twin/index.html?embed=1';
+  f.addEventListener('load',()=>{f.dataset.ready='1';twinSend();h.classList.add('ready')});h.append(f)}
+ else twinSend()}
+new MutationObserver(twinSend).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+
 const VIEWS={
+ twin(){const m=M(),z=D.zones.find(x=>x.id===twinZone),zf=z?alarms().filter(a=>a.zone===z.id):[],r=z?[['lighting',`${z.on} of ${z.circuits}`,z.on<z.circuits?z.circuits-z.on+' failed':'All on',z.on<z.circuits,'Lighting circuits on'],['irrigation',z.irrUsed+' m³',z.watered?'Watered':'Missed',!z.watered,`Irrigation, target ${z.irrTarget} m³`],['water',nf(z.water+z.irrUsed)+' m³',zf.some(a=>a.sys==='water')?'Alarm':'Normal',zf.some(a=>a.sys==='water'),'Water used today'],['electricity',nf(z.kwh)+' kWh',D.outages.some(o=>o.zone===z.id)?'Outage':z.kw+' kW now',D.outages.some(o=>o.zone===z.id),'Energy used today']]:[['lighting',Math.round(m.lightPct)+'%',m.failed?m.failed+' failed':'All on',m.failed],['irrigation',Math.round(m.irrPct)+'%',m.miss.length?m.miss.length+' missed':'None missed',m.miss.length],['water',m.low.level+'%',m.low.name,m.low.level<m.low.min],['electricity',nf(m.kwh)+' kWh',D.outages.length?one(D.outages.length,'outage'):'No outages',D.outages.length]];
+  return topbar('3D Twin',srcLabel(),z?z.name:'Giza Zoo and Orman Garden')+box(310,161,1000,836,'<p class="note" id="twinWait">Loading 3D model</p>')
+  +r.map((x,i)=>`<button class="card twk ${i%2?'gl2':'gl'}" data-go="${x[0]}" ${z?`data-pick="${z.id}"`:''} style="left:${X(1326)};top:${161+i*169}px;width:${WX(290)}"><span class="a disc">${ic(CFG[x[0]].icon)}</span><span class="a chip ${x[3]?'bad':'good'}">${esc(x[2])}</span><b>${x[1]}</b><span class="t">${esc(x[4]||CFG[x[0]].name)}</span></button>`).join('')
+  +(z?`<section class="card gl twn" style="left:${X(1326)};top:837px;width:${WX(290)};height:160px"><p class="note"><b class="twz">${esc(z.name)}</b><span>${zf.length?esc(zf[0].title)+(zf.length>1?`, and ${zf.length-1} more`:''):'No open faults'}</span></p><button class="mini-btn" data-twz>Show all zones</button></section>`:`<section class="card gl twn" style="left:${X(1326)};top:837px;width:${WX(290)};height:160px"><p class="note"><b>Click any zone</b> to see its KPIs. Zone borders and pins are approximate. Orman Garden pins use the model's own sample readings.</p></section>`)},
  lighting:utility,irrigation:utility,water:utility,tanks:utility,pumps:utility,electricity:utility,
  analytics(){const m=M();return topbar('Analytics',srcLabel(),'Last 7 days')+Object.keys(CFG).map((k,i)=>box(310+i%2*661,161+(i>>1)*424,645,412,`<div class="hd"><h3>${CFG[k].name}: ${CFG[k].trend.toLowerCase()}</h3><button class="mini-btn sec" data-go="${k}">Open</button></div><div class="chart">${line([...m.H[k],nowVal(m,k)],CFG[k].unit,Math.floor(645*K)-52,316,CFG[k].trend)}</div>`,i%2?'gl2':'gl')).join('')},
  zones(){return topbar('Zones',srcLabel(),one(D.zones.length,'zone'))+box(310,161,1306,836,`<div class="hd"><h3>All utilities by zone</h3><span class="note">Select a reading to open that utility for the zone</span></div>
@@ -239,7 +266,7 @@ const ACT={
 };
 function search(){open('Search',`<input id="q" type="text" placeholder="Zone, tank, pump or alarm" aria-label="Search" autocomplete="off"><div class="list" id="res"></div>`);const q=$('#q');q.oninput=results;results();q.focus()}
 function results(){const q=$('#q').value.trim().toLowerCase();
- const all=[...alarms().map(a=>[a.title,'Alarm','alarms']),...Object.keys(CFG).map(k=>[CFG[k].name,'Utility',k]),...D.zones.map(z=>[z.name,'Zone','lighting',z.id]),...D.tanks.map(t=>[t.name,'Tank','tanks']),...D.pumps.map(p=>['Pump '+p.id,'Pump','pumps']),['Schedule','View','schedule'],['Analytics','View','analytics'],['Settings','View','settings']];
+ const all=[...alarms().map(a=>[a.title,'Alarm','alarms']),...Object.keys(CFG).map(k=>[CFG[k].name,'Utility',k]),...D.zones.map(z=>[z.name,'Zone','lighting',z.id]),...D.tanks.map(t=>[t.name,'Tank','tanks']),...D.pumps.map(p=>['Pump '+p.id,'Pump','pumps']),['3D Twin','View','twin'],['Schedule','View','schedule'],['Analytics','View','analytics'],['Settings','View','settings']];
  const r=all.filter(x=>(x[0]+' '+x[1]).toLowerCase().includes(q)).slice(0,8);
  $('#res').innerHTML=r.map(x=>`<button class="li" data-go="${x[2]}" ${x[3]?`data-pick="${x[3]}"`:''}><span>${esc(x[0])}</span><small>${x[1]}</small></button>`).join('')||'<p class="note" style="padding:10px 8px">No match. Try a zone name such as Hippo Pool.</p>'}
 document.addEventListener('submit',e=>{const f=e.target.closest('[data-form]');if(!f)return;e.preventDefault();const v=Object.fromEntries(new FormData(f)),k=f.dataset.form;
@@ -268,14 +295,16 @@ function arrive(r){if(last===null||last===r||calm.matches||introOn())return;
 function render(){const r=route(),o=$('#overview'),d=$('#detail');leave(r,o,d);side();
  o.hidden=r!=='overview';d.hidden=r==='overview';
  if(r==='overview'){overview();d.innerHTML=''}else{o.innerHTML='';d.innerHTML=VIEWS[r](r)}
+ twinFrame(r==='twin');
  arrive(r);
  last=r;$('#tip').hidden=true;document.title=(r==='overview'?'':$('#detail h1').textContent+' · ')+'Giza Zoo Utilities Dashboard'}
 document.addEventListener('click',e=>{
  if(e.target===dlg)return dlg.close();
- const b=e.target.closest('[data-go],[data-act],[data-day],[data-zone],#ask,#collapse');if(!b)return;
+ const b=e.target.closest('[data-go],[data-act],[data-day],[data-zone],[data-twz],#ask,#collapse');if(!b)return;
  if(b.id==='ask')return search();
  if(b.id==='collapse'){const c=document.body.classList.toggle('mini');b.setAttribute('aria-expanded',!c);b.setAttribute('aria-label',c?'Expand sidebar':'Collapse sidebar');document.body.classList.add('sizing');fit();setTimeout(()=>document.body.classList.remove('sizing'),450);return}
  if(b.dataset.day){sel=new Date(+b.dataset.day);calendar();$(`[data-day="${+sel}"]`)?.focus({preventScroll:true});return}
+ if(b.dataset.twz!==undefined){twinZone=null;render();return}
  if(b.dataset.zone!==undefined){const id=b.dataset.zone;zoneSel=zoneSel===id?null:id||null;render();if(id)$(`tr[data-zone="${id}"] button`)?.focus({preventScroll:true});return}
  if(b.dataset.act)return ACT[b.dataset.act]?.(b);
  zoneSel=b.dataset.pick||null;if(dlg.open)dlg.close();const h='#/'+b.dataset.go;if(location.hash===h)render();else location.hash=h;

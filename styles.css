@@ -133,6 +133,16 @@ td button{font-weight:640}
 .chart{position:relative;flex:1;min-height:0}
 .chart text{font-size:13px;fill:var(--soft)}
 .sizing :is(.card,#glass,h1,.crumb){transition:left .4s cubic-bezier(.2,.8,.2,1),width .4s cubic-bezier(.2,.8,.2,1)}
+/* 3D twin */
+#twin{position:absolute;left:calc(var(--l) + 2px);top:163px;width:calc(1000px*var(--k) - 4px);height:832px;border-radius:34px;overflow:hidden;opacity:0;transition:opacity .5s .15s}
+#twin.ready{opacity:1}.go #twin.ready{animation:rise .56s .2s cubic-bezier(.2,.85,.25,1) backwards}
+body:has(#twin.ready) #twinWait{display:none}
+#twin iframe{display:block;width:100%;height:100%;border:0;background:transparent}
+.twk{height:153px;border-radius:30px}.twk .disc{left:20px;top:18px;width:40px;height:40px}.twk .disc svg{width:20px;height:20px}
+.twk .chip{right:16px;top:21px;height:33px;padding:0 12px;font-size:14.500px}.twk b{position:absolute;left:21px;top:73px;font-size:32px;line-height:36px;font-weight:640;letter-spacing:-.02em}.twk .t{left:22px;top:119px;font-size:15px;color:var(--soft)}
+.twn{border-radius:30px;padding:20px 22px}.twn b{color:var(--ink);font-weight:640}
+.twn .twz{display:block;font-size:18px;letter-spacing:-.015em;margin-bottom:2px}.twn span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:40px;line-height:20px}.twn .mini-btn{margin-top:8px}
+.swap :is(.twk,.twn){animation:rise .38s cubic-bezier(.2,.85,.25,1) backwards}
 /* tab transitions */
 #ghost{position:absolute;inset:0;pointer-events:none}
 #ghost .pill.glass,#ghost .pill.black{display:none}
@@ -173,7 +183,7 @@ button.li:hover{background:rgba(255,255,255,.4)}
 @keyframes enter{from{opacity:0;transform:translate(-50%,16px)}}
 
 /* theme switch */
-#theme{position:absolute;left:18px;top:727px;width:72px;height:38px;border-radius:19px;z-index:4;background:rgba(255,255,255,.24);box-shadow:inset 0 0 0 1.200px rgba(255,255,255,.2);transform-origin:0 50%;transition:background .25s,transform .4s,left .4s}
+#theme{position:absolute;left:18px;top:737px;width:72px;height:38px;border-radius:19px;z-index:4;background:rgba(255,255,255,.24);box-shadow:inset 0 0 0 1.200px rgba(255,255,255,.2);transform-origin:0 50%;transition:background .25s,transform .4s,left .4s}
 #theme:hover{background:rgba(255,255,255,.32)}
 #theme .knob{position:absolute;left:4px;top:4px;width:30px;height:30px;border-radius:50%;background:#fbf8f7;color:var(--on);display:grid;place-items:center;transition:transform .25s ease}
 [data-theme=dark] #theme .knob{transform:translateX(34px)}
