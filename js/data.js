@@ -77,4 +77,27 @@ SAMPLE.zones.forEach(z=>{z.hist={
  irr:missed.map(m=>m.includes(z.id)?0:z.irrTarget),
  water:fw.map((f,i)=>Math.round(z.water*f)+(missed[i].includes(z.id)?0:z.irrTarget)),
  kwh:fe.map(f=>Math.round(z.kwh*f))}});
+
+/* FINANCE SAMPLE. Amounts in EGP, all invented. The two rates are placeholders: replace them with the rates on the real bills.
+   Costs are never typed in: app.js multiplies units by rates. mtd = month to date, budget = whole month. */
+const now=new Date(),day=now.getDate(),part=17.667/24,elapsed=day-1+part;
+const avg=f=>[0,1,2,3,4,5].reduce((t,i)=>t+SAMPLE.zones.reduce((s,z)=>s+f(z.hist,i),0),0)/6;
+const tot=f=>SAMPLE.zones.reduce((s,z)=>s+f(z),0);
+const iso=n=>{const d=new Date(now.getFullYear(),now.getMonth(),day+n);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
+const mon=n=>new Date(now.getFullYear(),now.getMonth()+n,1).toLocaleDateString('en-GB',{month:'short'});
+const rates={electricity:2.74,water:12},visitors=Math.round(5200*elapsed);
+const bills=[
+ {type:'electricity',month:mon(-1),billed:208400,metered:204900,due:iso(6),paid:false},
+ {type:'water',month:mon(-1),billed:39600,metered:37100,due:iso(9),paid:false},
+ {type:'electricity',month:mon(-2),billed:214900,metered:212800,due:iso(-24),paid:true},
+ {type:'water',month:mon(-2),billed:38200,metered:37800,due:iso(-21),paid:true}];
+SAMPLE.finance={rates,visitors,
+ mtd:{kwh:Math.round(avg((h,i)=>h.kwh[i])*(day-1)+tot(z=>z.kwh)),m3:Math.round(avg((h,i)=>h.water[i])*(day-1)+tot(z=>z.water+z.irrUsed)),
+  repairs:Math.round(6400*elapsed),revenue:Math.round(visitors*127),otherCosts:Math.round(498000*elapsed)},
+ budget:{electricity:540000,water:460000,repairs:180000},
+ targets:{revenue:130,opCost:105,utility:7.5}, // EGP per visitor
+ months:[{month:mon(-5),cost:1304000,budget:1260000},{month:mon(-4),cost:1287000,budget:1260000},{month:mon(-3),cost:1216000,budget:1220000},
+  {month:mon(-2),cost:bills[2].billed*rates.electricity+bills[3].billed*rates.water+171000,budget:1200000},
+  {month:mon(-1),cost:bills[0].billed*rates.electricity+bills[1].billed*rates.water+188000,budget:1180000}],
+ bills};
 })();
